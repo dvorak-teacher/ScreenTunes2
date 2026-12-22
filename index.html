@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScreenTunes2 – Zvukový kvíz</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app { width: 100%; max-width: 540px; }
+    h1 { text-align: center; font-size: 1.8rem; margin: 8px 0 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .hidden { display: none !important; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input, select {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      background: var(--primary);
+      transition: transform 0.05s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: #475569; }
+    button.success { background: var(--success); }
+    button.danger { background: var(--danger); }
+    button.full { width: 100%; padding: 14px; font-size: 1.1rem; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+    .chip span { cursor: pointer; color: var(--danger); font-weight: bold; }
+
+    .scoreboard { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .score-item {
+      flex: 1 1 calc(50% - 8px);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .score-badge {
+      background: var(--primary);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+    audio { width: 100%; margin: 12px 0; }
+    .answer-box {
+      text-align: center;
+      background: var(--bg);
+      border: 1px dashed var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    .answer-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+    .answer-cat { color: var(--muted); font-size: 0.95rem; }
+    .award-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>🎵 ScreenTunes2</h1>
+
+    <!-- Úvodní nastavení -->
+    <div id="setupScreen" class="card">
+      <label for="playerName">Hráči / Týmy</label>
+      <div class="row">
+        <input id="playerName" type="text" placeholder="Např. Petr, Jana, Tým A..." />
+        <button id="addPlayerBtn" type="button">Přidat</button>
+      </div>
+      <div id="playerChips" class="chips"></div>
+
+      <label for="categorySelect">Kategorie</label>
+      <div class="row">
+        <select id="categorySelect">
+          <option value="ALL">Všechny kategorie</option>
+        </select>
+      </div>
+
+      <button id="startBtn" class="full success" type="button">▶ Začít hru</button>
+    </div>
+
+    <!-- Herní obrazovka -->
+    <div id="gameScreen" class="hidden">
+      <div class="card">
+        <div class="status-bar">
+          <span id="remainingText">Zbývá skladeb: 0</span>
+          <span id="activeCategoryText"></span>
+        </div>
+        <div id="scoreboard" class="scoreboard"></div>
+        <div class="row" style="margin-bottom: 0;">
+          <button id="backBtn" class="secondary" style="flex:1" type="button">Nastavení</button>
+          <button id="resetBtn" class="danger" style="flex:1" type="button">Nová hra</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="roundIntro" style="text-align:center;">
+          <button id="nextSongBtn" class="full" type="button">🎲 Pustit náhodnou znělku</button>
+        </div>
+
+        <div id="playerArea" class="hidden">
+          <audio id="audioPlayer" controls preload="auto"></audio>
+          <p id="audioError" class="hidden" style="color:var(--danger); text-align:center; font-size:0.9rem;"></p>
+
+          <button id="revealBtn" class="full secondary" type="button">👀 Odhalit odpověď</button>
+
+          <div id="answerArea" class="hidden">
+            <div class="answer-box">
+              <div id="answerTitle" class="answer-title"></div>
+              <div id="answerCat" class="answer-cat"></div>
+            </div>
+            <label style="text-align:center;">Kdo uhodl jako první?</label>
+            <div id="awardGrid" class="award-grid"></div>
+            <button id="nobodyBtn" class="full secondary" style="margin-top:10px;" type="button">Nikdo neuhodl</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'screentunes2_state_v1';
+    let allSongs = [];
+    let state = {
+      players: [],
+      playedFiles: [],
+      category: 'ALL'
+    };
+    let currentSong = null;
+
+    const setupScreen = document.getElementById('setupScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const playerNameInput = document.getElementById('playerName');
+    const playerChips = document.getElementById('playerChips');
+    const categorySelect = document.getElementById('categorySelect');
+    const scoreboard = document.getElementById('scoreboard');
+    const remainingText = document.getElementById('remainingText');
+    const activeCategoryText = document.getElementById('activeCategoryText');
+
+    const roundIntro = document.getElementById('roundIntro');
+    const playerArea = document.getElementById('playerArea');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const audioError = document.getElementById('audioError');
+    const revealBtn = document.getElementById('revealBtn');
+    const answerArea = document.getElementById('answerArea');
+    const answerTitle = document.getElementById('answerTitle');
+    const answerCat = document.getElementById('answerCat');
+    const awardGrid = document.getElementById('awardGrid');
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.players)) {
+          state = {
+            players: saved.players,
+            playedFiles: saved.playedFiles || [],
+            category: saved.category || 'ALL'
+          };
+        }
+      } catch (e) {}
+    }
+
+    async function init() {
+      loadState();
+      try {
+        const res = await fetch('songs.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Nelze načíst songs.json');
+        allSongs = await res.json();
+      } catch (err) {
+        alert('Chyba při načítání songs.json: ' + err.message);
+        allSongs = [];
+      }
+
+      const cats = [...new Set(allSongs.map(s => s.category).filter(Boolean))].sort();
+      cats.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        categorySelect.appendChild(opt);
+      });
+      categorySelect.value = state.category;
+
+      renderPlayers();
+    }
+
+    function renderPlayers() {
+      playerChips.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.innerHTML = `${p.name} <span title="Odebrat">×</span>`;
+        chip.querySelector('span').onclick = () => {
+          state.players.splice(idx, 1);
+          saveState();
+          renderPlayers();
+        };
+        playerChips.appendChild(chip);
+      });
+    }
+
+    function addPlayer() {
+      const name = playerNameInput.value.trim();
+      if (!name) return;
+      if (state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        playerNameInput.value = '';
+        return;
+      }
+      state.players.push({ name, score: 0 });
+      playerNameInput.value = '';
+      saveState();
+      renderPlayers();
+    }
+
+    document.getElementById('addPlayerBtn').onclick = addPlayer;
+    playerNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addPlayer();
+    });
+
+    function getPool() {
+      return allSongs.filter(s => {
+        const matchCat = state.category === 'ALL' || s.category === state.category;
+        return matchCat && !state.playedFiles.includes(s.file);
+      });
+    }
+
+    function renderGameHeader() {
+      const pool = getPool();
+      remainingText.textContent = `Zbývá skladeb: ${pool.length}`;
+      activeCategoryText.textContent = state.category === 'ALL' ? 'Všechny kategorie' : state.category;
+
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      scoreboard.innerHTML = '';
+      sorted.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'score-item';
+        div.innerHTML = `<span>${p.name}</span><span class="score-badge">${p.score}</span>`;
+        scoreboard.appendChild(div);
+      });
+    }
+
+    document.getElementById('startBtn').onclick = () => {
+      if (state.players.length === 0) {
+        alert('Přidej prosím aspoň jednoho hráče nebo tým.');
+        return;
+      }
+      state.category = categorySelect.value;
+      saveState();
+      setupScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      renderGameHeader();
+    };
+
+    document.getElementById('backBtn').onclick = () => {
+      audioPlayer.pause();
+      gameScreen.classList.add('hidden');
+      setupScreen.classList.remove('hidden');
+      renderPlayers();
+    };
+
+    document.getElementById('resetBtn').onclick = () => {
+      if (!confirm('Opravdu vynulovat skóre a odehrané skladby?')) return;
+      state.players.forEach(p => p.score = 0);
+      state.playedFiles = [];
+      saveState();
+      audioPlayer.pause();
+      playerArea.classList.add('hidden');
+      roundIntro.classList.remove('hidden');
+      renderGameHeader();
+    };
+
+    function playNextSong() {
+      const pool = getPool();
+      if (pool.length === 0) {
+        alert('V této kategorii už jsou všechny skladby odehrané! Klikni na „Nová hra“ pro další kolo.');
+        return;
+      }
+      currentSong = pool[Math.floor(Math.random() * pool.length)];
+      state.playedFiles.push(currentSong.file);
+      saveState();
+      renderGameHeader();
+
+      roundIntro.classList.add('hidden');
+      playerArea.classList.remove('hidden');
+      revealBtn.classList.remove('hidden');
+      answerArea.classList.add('hidden');
+      audioError.classList.add('hidden');
+
+      audioPlayer.src = `audio/${currentSong.file}`;
+      audioPlayer.currentTime = 0;
+      audioPlayer.play().catch(() => {});
+    }
+
+    audioPlayer.onerror = () => {
+      if (!currentSong) return;
+      audioError.textContent = `Soubor audio/${currentSong.file} se nepodařilo načíst. Zkontroluj, že je nahraný ve složce audio/.`;
+      audioError.classList.remove('hidden');
+    };
+
+    document.getElementById('nextSongBtn').onclick = playNextSong;
+
+    revealBtn.onclick = () => {
+      if (!currentSong) return;
+      answerTitle.textContent = currentSong.title;
+      answerCat.textContent = currentSong.category || '';
+      revealBtn.classList.add('hidden');
+      answerArea.classList.remove('hidden');
+
+      awardGrid.innerHTML = '';
+      state.players.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.className = 'success';
+        btn.textContent = `+1 ${p.name}`;
+        btn.onclick = () => {
+          p.score += 1;
+          saveState();
+          audioPlayer.pause();
+          renderGameHeader();
+          playerArea.classList.add('hidden');
+          roundIntro.classList.remove('hidden');
+        };
+        awardGrid.appendChild(btn);
+      });
+    };
+
+    document.getElementById('nobodyBtn').onclick = () => {
+      audioPlayer.pause();
+      playerArea.classList.add('hidden');
+      roundIntro.classList.remove('hidden');
+    };
+
+    init();
+  </script>
+</body>
+</html>
