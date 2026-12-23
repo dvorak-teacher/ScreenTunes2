@@ -73,7 +73,7 @@
     button.danger { background: var(--danger); }
     button.full { width: 100%; padding: 14px; font-size: 1.1rem; }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; min-height: 8px; }
     .chip {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -110,10 +110,7 @@
       accent-color: var(--primary);
       margin: 0;
     }
-    .check-item.locked {
-      opacity: 0.8;
-      cursor: default;
-    }
+    .check-item.locked { opacity: 0.8; cursor: default; }
 
     .scoreboard { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .score-item {
@@ -262,7 +259,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'screentunes2_state_v2';
+    const STORAGE_KEY = 'screentunes2_state_v3';
     let allSongs = [];
     let state = {
       players: [],
@@ -302,81 +299,57 @@
     const awardGrid = document.getElementById('awardGrid');
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
     }
 
     function loadState() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
         if (saved && Array.isArray(saved.players)) {
-          state = {
-            players: saved.players,
-            playedFiles: saved.playedFiles || [],
-            category: saved.category || 'ALL',
-            guessFields: {
-              originalTitle: saved.guessFields?.originalTitle ?? false,
-              song: saved.guessFields?.song ?? true,
-              artist: saved.guessFields?.artist ?? false,
-              category: saved.guessFields?.category ?? true
-            }
-          };
+          state.players = saved.players;
+          state.playedFiles = Array.isArray(saved.playedFiles) ? saved.playedFiles : [];
+          state.category = saved.category || 'ALL';
+          if (saved.guessFields) {
+            state.guessFields.originalTitle = Boolean(saved.guessFields.originalTitle);
+            state.guessFields.song = Boolean(saved.guessFields.song);
+            state.guessFields.artist = Boolean(saved.guessFields.artist);
+            state.guessFields.category = Boolean(saved.guessFields.category);
+          }
         }
       } catch (e) {}
     }
 
     function syncCheckboxesFromState() {
-      optOriginalTitle.checked = !!state.guessFields.originalTitle;
-      optSong.checked = !!state.guessFields.song;
-      optArtist.checked = !!state.guessFields.artist;
-      optCategory.checked = !!state.guessFields.category;
+      optOriginalTitle.checked = Boolean(state.guessFields.originalTitle);
+      optSong.checked = Boolean(state.guessFields.song);
+      optArtist.checked = Boolean(state.guessFields.artist);
+      optCategory.checked = Boolean(state.guessFields.category);
     }
 
     function saveGuessFields() {
-      state.guessFields = {
-        originalTitle: optOriginalTitle.checked,
-        song: optSong.checked,
-        artist: optArtist.checked,
-        category: optCategory.checked
-      };
+      state.guessFields.originalTitle = optOriginalTitle.checked;
+      state.guessFields.song = optSong.checked;
+      state.guessFields.artist = optArtist.checked;
+      state.guessFields.category = optCategory.checked;
       saveState();
     }
 
-    [optOriginalTitle, optSong, optArtist, optCategory].forEach(cb => {
-      cb.addEventListener('change', saveGuessFields);
-    });
-
-    async function init() {
-      loadState();
-      syncCheckboxesFromState();
-
-      try {
-        const res = await fetch('songs.json', { cache: 'no-store' });
-        if (!res.ok) throw new Error('Nelze načíst songs.json');
-        allSongs = await res.json();
-      } catch (err) {
-        alert('Chyba při načítání songs.json: ' + err.message);
-        allSongs = [];
-      }
-
-      const cats = [...new Set(allSongs.map(s => s.category).filter(Boolean))].sort();
-      cats.forEach(cat => {
-        const opt = document.createElement('option');
-        opt.value = cat;
-        opt.textContent = cat;
-        categorySelect.appendChild(opt);
-      });
-      categorySelect.value = state.category;
-
-      renderPlayers();
-    }
+    optOriginalTitle.addEventListener('change', saveGuessFields);
+    optSong.addEventListener('change', saveGuessFields);
+    optArtist.addEventListener('change', saveGuessFields);
+    optCategory.addEventListener('change', saveGuessFields);
 
     function renderPlayers() {
       playerChips.innerHTML = '';
-      state.players.forEach((p, idx) => {
+      state.players.forEach(function (p, idx) {
         const chip = document.createElement('div');
         chip.className = 'chip';
-        chip.innerHTML = `${p.name} <span title="Odebrat">×</span>`;
-        chip.querySelector('span').onclick = () => {
+        chip.innerHTML = p.name + ' <span title="Odebrat">×</span>';
+        chip.querySelector('span').onclick = function () {
           state.players.splice(idx, 1);
           saveState();
           renderPlayers();
@@ -388,44 +361,49 @@
     function addPlayer() {
       const name = playerNameInput.value.trim();
       if (!name) return;
-      if (state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+      const exists = state.players.some(function (p) {
+        return p.name.toLowerCase() === name.toLowerCase();
+      });
+      if (exists) {
         playerNameInput.value = '';
         return;
       }
-      state.players.push({ name, score: 0 });
+      state.players.push({ name: name, score: 0 });
       playerNameInput.value = '';
       saveState();
       renderPlayers();
     }
 
     document.getElementById('addPlayerBtn').onclick = addPlayer;
-    playerNameInput.addEventListener('keydown', (e) => {
+    playerNameInput.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') addPlayer();
     });
 
     function getPool() {
-      return allSongs.filter(s => {
+      return allSongs.filter(function (s) {
         const matchCat = state.category === 'ALL' || s.category === state.category;
-        return matchCat && !state.playedFiles.includes(s.file);
+        return matchCat && state.playedFiles.indexOf(s.file) === -1;
       });
     }
 
     function renderGameHeader() {
       const pool = getPool();
-      remainingText.textContent = `Zbývá skladeb: ${pool.length}`;
+      remainingText.textContent = 'Zbývá skladeb: ' + pool.length;
       activeCategoryText.textContent = state.category === 'ALL' ? 'Všechny kategorie' : state.category;
 
-      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      const sorted = state.players.slice().sort(function (a, b) {
+        return b.score - a.score;
+      });
       scoreboard.innerHTML = '';
-      sorted.forEach(p => {
+      sorted.forEach(function (p) {
         const div = document.createElement('div');
         div.className = 'score-item';
-        div.innerHTML = `<span>${p.name}</span><span class="score-badge">${p.score}</span>`;
+        div.innerHTML = '<span>' + p.name + '</span><span class="score-badge">' + p.score + '</span>';
         scoreboard.appendChild(div);
       });
     }
 
-    document.getElementById('startBtn').onclick = () => {
+    document.getElementById('startBtn').onclick = function () {
       if (state.players.length === 0) {
         alert('Přidej prosím aspoň jednoho hráče nebo tým.');
         return;
@@ -437,16 +415,16 @@
       renderGameHeader();
     };
 
-    document.getElementById('backBtn').onclick = () => {
+    document.getElementById('backBtn').onclick = function () {
       audioPlayer.pause();
       gameScreen.classList.add('hidden');
       setupScreen.classList.remove('hidden');
       renderPlayers();
     };
 
-    document.getElementById('resetBtn').onclick = () => {
+    document.getElementById('resetBtn').onclick = function () {
       if (!confirm('Opravdu vynulovat skóre a odehrané skladby?')) return;
-      state.players.forEach(p => p.score = 0);
+      state.players.forEach(function (p) { p.score = 0; });
       state.playedFiles = [];
       saveState();
       audioPlayer.pause();
@@ -472,12 +450,110 @@
       answerArea.classList.add('hidden');
       audioError.classList.add('hidden');
 
-      audioPlayer.src = `audio/${currentSong.file}`;
+      audioPlayer.src = 'audio/' + currentSong.file;
       audioPlayer.currentTime = 0;
-      audioPlayer.play().catch(() => {});
+      const playPromise = audioPlayer.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function () {});
+      }
     }
 
-    audioPlayer.onerror = () => {
+    audioPlayer.onerror = function () {
       if (!currentSong) return;
-      audioError.textContent = `Soubor audio/${currentSong.file} se nepodařilo načíst. Zkontroluj, že je nahraný ve složce audio/.`;
+      audioError.textContent = 'Soubor audio/' + currentSong.file + ' se nepodařilo načíst. Zkontroluj, že je nahraný ve složce audio/.';
       audioError.classList.remove('hidden');
+    };
+
+    document.getElementById('nextSongBtn').onclick = playNextSong;
+
+    function addDetailRow(label, value) {
+      if (!value) return;
+      const row = document.createElement('div');
+      row.className = 'detail-row';
+      row.innerHTML = '<span class="detail-label">' + label + ':</span><span class="detail-value">' + value + '</span>';
+      answerDetails.appendChild(row);
+    }
+
+    revealBtn.onclick = function () {
+      if (!currentSong) return;
+      answerTitle.textContent = currentSong.title || '';
+
+      answerDetails.innerHTML = '';
+      if (state.guessFields.originalTitle) {
+        addDetailRow('Originální název', currentSong.originalTitle);
+      }
+      if (state.guessFields.song) {
+        addDetailRow('Písnička', currentSong.song);
+      }
+      if (state.guessFields.artist) {
+        addDetailRow('Interpret', currentSong.artist);
+      }
+      if (state.guessFields.category) {
+        addDetailRow('Kategorie', currentSong.category);
+      }
+
+      if (answerDetails.children.length > 0) {
+        answerDetails.classList.remove('hidden');
+      } else {
+        answerDetails.classList.add('hidden');
+      }
+
+      revealBtn.classList.add('hidden');
+      answerArea.classList.remove('hidden');
+
+      awardGrid.innerHTML = '';
+      state.players.forEach(function (p) {
+        const btn = document.createElement('button');
+        btn.className = 'success';
+        btn.textContent = '+1 ' + p.name;
+        btn.onclick = function () {
+          p.score += 1;
+          saveState();
+          audioPlayer.pause();
+          renderGameHeader();
+          playerArea.classList.add('hidden');
+          roundIntro.classList.remove('hidden');
+        };
+        awardGrid.appendChild(btn);
+      });
+    };
+
+    document.getElementById('nobodyBtn').onclick = function () {
+      audioPlayer.pause();
+      playerArea.classList.add('hidden');
+      roundIntro.classList.remove('hidden');
+    };
+
+    function init() {
+      loadState();
+      syncCheckboxesFromState();
+      renderPlayers();
+
+      fetch('songs.json', { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('Nelze načíst songs.json');
+          return res.json();
+        })
+        .then(function (data) {
+          allSongs = Array.isArray(data) ? data : [];
+          const catMap = {};
+          allSongs.forEach(function (s) {
+            if (s.category) catMap[s.category] = true;
+          });
+          Object.keys(catMap).sort().forEach(function (cat) {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            categorySelect.appendChild(opt);
+          });
+          categorySelect.value = state.category;
+        })
+        .catch(function (err) {
+          alert('Chyba při načítání songs.json: ' + err.message);
+        });
+    }
+
+    init();
+  </script>
+</body>
+</html>
