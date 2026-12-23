@@ -37,15 +37,16 @@
       box-shadow: 0 10px 25px rgba(0,0,0,0.3);
     }
     .hidden { display: none !important; }
-    label {
+    label.section-label {
       display: block;
       font-weight: 600;
-      margin-bottom: 8px;
+      margin: 14px 0 8px;
       color: var(--muted);
       font-size: 0.9rem;
     }
+    label.section-label:first-child { margin-top: 0; }
     .row { display: flex; gap: 8px; margin-bottom: 12px; }
-    input, select {
+    input[type="text"], select {
       flex: 1;
       padding: 12px;
       border-radius: 10px;
@@ -72,7 +73,7 @@
     button.danger { background: var(--danger); }
     button.full { width: 100%; padding: 14px; font-size: 1.1rem; }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .chip {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -84,6 +85,35 @@
       font-size: 0.95rem;
     }
     .chip span { cursor: pointer; color: var(--danger); font-weight: bold; }
+
+    .guess-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      user-select: none;
+    }
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      margin: 0;
+    }
+    .check-item.locked {
+      opacity: 0.8;
+      cursor: default;
+    }
 
     .scoreboard { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .score-item {
@@ -119,8 +149,24 @@
       padding: 16px;
       margin: 16px 0;
     }
-    .answer-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
-    .answer-cat { color: var(--muted); font-size: 0.95rem; }
+    .answer-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+    .answer-details {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.95rem;
+    }
+    .detail-label { color: var(--muted); white-space: nowrap; }
+    .detail-value { font-weight: 600; text-align: right; }
     .award-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -135,18 +181,42 @@
 
     <!-- Úvodní nastavení -->
     <div id="setupScreen" class="card">
-      <label for="playerName">Hráči / Týmy</label>
+      <label class="section-label" for="playerName">Hráči / Týmy</label>
       <div class="row">
         <input id="playerName" type="text" placeholder="Např. Petr, Jana, Tým A..." />
         <button id="addPlayerBtn" type="button">Přidat</button>
       </div>
       <div id="playerChips" class="chips"></div>
 
-      <label for="categorySelect">Kategorie</label>
+      <label class="section-label" for="categorySelect">Filtrovat kategorii</label>
       <div class="row">
         <select id="categorySelect">
           <option value="ALL">Všechny kategorie</option>
         </select>
+      </div>
+
+      <label class="section-label">Co se bude tipovat / odhalovat?</label>
+      <div class="guess-options">
+        <label class="check-item locked">
+          <input type="checkbox" checked disabled />
+          <span>Název filmu (vždy)</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="optOriginalTitle" />
+          <span>Originální název</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="optSong" />
+          <span>Jméno písničky</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="optArtist" />
+          <span>Interpret</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="optCategory" />
+          <span>Kategorie</span>
+        </label>
       </div>
 
       <button id="startBtn" class="full success" type="button">▶ Začít hru</button>
@@ -180,9 +250,9 @@
           <div id="answerArea" class="hidden">
             <div class="answer-box">
               <div id="answerTitle" class="answer-title"></div>
-              <div id="answerCat" class="answer-cat"></div>
+              <div id="answerDetails" class="answer-details hidden"></div>
             </div>
-            <label style="text-align:center;">Kdo uhodl jako první?</label>
+            <label class="section-label" style="text-align:center; margin-top:0;">Kdo uhodl jako první?</label>
             <div id="awardGrid" class="award-grid"></div>
             <button id="nobodyBtn" class="full secondary" style="margin-top:10px;" type="button">Nikdo neuhodl</button>
           </div>
@@ -192,12 +262,18 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'screentunes2_state_v1';
+    const STORAGE_KEY = 'screentunes2_state_v2';
     let allSongs = [];
     let state = {
       players: [],
       playedFiles: [],
-      category: 'ALL'
+      category: 'ALL',
+      guessFields: {
+        originalTitle: false,
+        song: true,
+        artist: false,
+        category: true
+      }
     };
     let currentSong = null;
 
@@ -210,6 +286,11 @@
     const remainingText = document.getElementById('remainingText');
     const activeCategoryText = document.getElementById('activeCategoryText');
 
+    const optOriginalTitle = document.getElementById('optOriginalTitle');
+    const optSong = document.getElementById('optSong');
+    const optArtist = document.getElementById('optArtist');
+    const optCategory = document.getElementById('optCategory');
+
     const roundIntro = document.getElementById('roundIntro');
     const playerArea = document.getElementById('playerArea');
     const audioPlayer = document.getElementById('audioPlayer');
@@ -217,7 +298,7 @@
     const revealBtn = document.getElementById('revealBtn');
     const answerArea = document.getElementById('answerArea');
     const answerTitle = document.getElementById('answerTitle');
-    const answerCat = document.getElementById('answerCat');
+    const answerDetails = document.getElementById('answerDetails');
     const awardGrid = document.getElementById('awardGrid');
 
     function saveState() {
@@ -231,14 +312,43 @@
           state = {
             players: saved.players,
             playedFiles: saved.playedFiles || [],
-            category: saved.category || 'ALL'
+            category: saved.category || 'ALL',
+            guessFields: {
+              originalTitle: saved.guessFields?.originalTitle ?? false,
+              song: saved.guessFields?.song ?? true,
+              artist: saved.guessFields?.artist ?? false,
+              category: saved.guessFields?.category ?? true
+            }
           };
         }
       } catch (e) {}
     }
 
+    function syncCheckboxesFromState() {
+      optOriginalTitle.checked = !!state.guessFields.originalTitle;
+      optSong.checked = !!state.guessFields.song;
+      optArtist.checked = !!state.guessFields.artist;
+      optCategory.checked = !!state.guessFields.category;
+    }
+
+    function saveGuessFields() {
+      state.guessFields = {
+        originalTitle: optOriginalTitle.checked,
+        song: optSong.checked,
+        artist: optArtist.checked,
+        category: optCategory.checked
+      };
+      saveState();
+    }
+
+    [optOriginalTitle, optSong, optArtist, optCategory].forEach(cb => {
+      cb.addEventListener('change', saveGuessFields);
+    });
+
     async function init() {
       loadState();
+      syncCheckboxesFromState();
+
       try {
         const res = await fetch('songs.json', { cache: 'no-store' });
         if (!res.ok) throw new Error('Nelze načíst songs.json');
@@ -321,7 +431,7 @@
         return;
       }
       state.category = categorySelect.value;
-      saveState();
+      saveGuessFields();
       setupScreen.classList.add('hidden');
       gameScreen.classList.remove('hidden');
       renderGameHeader();
@@ -371,41 +481,3 @@
       if (!currentSong) return;
       audioError.textContent = `Soubor audio/${currentSong.file} se nepodařilo načíst. Zkontroluj, že je nahraný ve složce audio/.`;
       audioError.classList.remove('hidden');
-    };
-
-    document.getElementById('nextSongBtn').onclick = playNextSong;
-
-    revealBtn.onclick = () => {
-      if (!currentSong) return;
-      answerTitle.textContent = currentSong.title;
-      answerCat.textContent = currentSong.category || '';
-      revealBtn.classList.add('hidden');
-      answerArea.classList.remove('hidden');
-
-      awardGrid.innerHTML = '';
-      state.players.forEach((p) => {
-        const btn = document.createElement('button');
-        btn.className = 'success';
-        btn.textContent = `+1 ${p.name}`;
-        btn.onclick = () => {
-          p.score += 1;
-          saveState();
-          audioPlayer.pause();
-          renderGameHeader();
-          playerArea.classList.add('hidden');
-          roundIntro.classList.remove('hidden');
-        };
-        awardGrid.appendChild(btn);
-      });
-    };
-
-    document.getElementById('nobodyBtn').onclick = () => {
-      audioPlayer.pause();
-      playerArea.classList.add('hidden');
-      roundIntro.classList.remove('hidden');
-    };
-
-    init();
-  </script>
-</body>
-</html>
