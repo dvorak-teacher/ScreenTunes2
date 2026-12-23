@@ -1,24 +1,24 @@
 {
-  "kaceri-pribehy": {
-    "title": "Kačeří příběhy",
-    "song": "znělka",
-    "artist": "Baláž Ota, Čok Vilém, Střihavka Kamil",
-    "year": 1991,
+  "znacka-1": {
+    "title": "NÁZEV SERIÁLU / FILMU",
+    "song": "Název skladby (nepovinné)",
+    "artist": "Zpěvák",
+    "year": 1990,
     "forKids": true,
     "type": "series",
-    "youtube": "https://music.youtube.com/watch?v=Sd14pQYt0Ss&si=pF62k1FCK7trTm50&drli=1",
+    "youtube": "Sd14pQYt0Ss",
     "start": 0,
     "end": 117
   },
-  "rychla-rota": {
-    "title": "Rychlá rota",
-    "song": "znělka",
-    "artist": "Baláž Ota, Čok Vilém, Střihavka Kamil",
-    "year": 1991,
+  "znacka-2": {
+    "title": "NÁZEV SERIÁLU / FILMU",
+    "song": "Název skladby (nepovinné)",
+    "artist": "Zpěvák",
+    "year": 1995,
     "forKids": true,
-    "type": "series",
-    "youtube": "https://music.youtube.com/watch?v=JYDxuDnghZM&si=7L-ySQLys2scvGLX&drli=1",
+    "type": "film",
+    "youtube": "JYDxuDnghZM",
     "start": 117,
     "end": 177
-  },
+  }
 }
