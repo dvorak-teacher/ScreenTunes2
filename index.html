@@ -164,6 +164,26 @@
             height: 100% !important;
         }
 
+        /* 🔒 BLUR – obsah přehrávače je nečitelný (název, thumbnail, overlay).
+           Zvuk hraje normálně. Přehrávač zůstává viditelný (v souladu s podmínkami YouTube). */
+        .yt-wrapper iframe {
+            filter: blur(15px) !important;
+            pointer-events: none;
+        }
+
+        /* Bonus: jemné ztmavení přes blur, aby byl obraz ještě méně čitelný */
+        .yt-wrapper {
+            position: relative;
+        }
+        .yt-wrapper::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+            border-radius: 12px;
+        }
+
         .answer-box {
             background: rgba(16, 185, 129, 0.15);
             border: 2px solid var(--success);
