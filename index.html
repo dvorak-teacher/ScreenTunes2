@@ -13,6 +13,8 @@
             --primary-hover: #2563eb;
             --accent: #f59e0b;
             --success: #10b981;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
             --text: #f8fafc;
             --muted: #94a3b8;
         }
@@ -124,6 +126,8 @@
         button:hover { background-color: var(--primary-hover); }
         button.accent { background-color: var(--accent); color: #0f172a; }
         button.success { background-color: var(--success); color: #0f172a; }
+        button.stop { background-color: var(--danger); color: white; }
+        button.stop:hover { background-color: var(--danger-hover); }
 
         .mode-badge {
             display: inline-block;
@@ -151,8 +155,8 @@
             width: 100%;
             max-width: 420px;
             height: 236px;
-            margin: 16px auto 0;   /* odsazení od tlačítek */
-            margin-top: auto;       /* 🔽 přitlačí přehrávač na dno */
+            margin: 16px auto 0;
+            margin-top: auto;
             border-radius: 12px;
             overflow: hidden;
             background: #000;
@@ -171,8 +175,7 @@
             height: 100% !important;
         }
 
-        /* 🔒 Silný blur + ztmavení – obsah přehrávače je prakticky nečitelný.
-           Zvuk hraje normálně. Přehrávač zůstává viditelný (v souladu s podmínkami YouTube). */
+        /* 🔒 Silný blur + ztmavení – obsah přehrávače je prakticky nečitelný. */
         .yt-wrapper iframe {
             filter: blur(30px) brightness(0.35) !important;
             pointer-events: none;
@@ -182,7 +185,7 @@
             content: "";
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, 0.85);  /* 85% ztmavení – ne úplně černá */
+            background: rgba(0, 0, 0, 0.85);
             pointer-events: none;
             border-radius: 12px;
         }
@@ -320,13 +323,14 @@
 
             <div class="btn-group">
                 <button id="btn-play-pause" onclick="togglePlay()">▶️ Spustit písničku</button>
+                <button id="btn-stop" class="stop" onclick="stopPlayback()">⏹️ Zastavit přehrávání</button>
                 <button id="btn-reveal" class="accent" onclick="revealAnswer()">👁️ Odhalit odpověď</button>
                 <button class="success" onclick="nextSong()">➡️ Další písnička</button>
             </div>
 
             <p id="player-status" class="subtitle" style="margin: 16px 0 6px; font-size: 0.9rem;">Připraveno</p>
 
-            <!-- 🔽 Přehrávač je na úplném dně (margin-top: auto ho přitlačí dolů) -->
+            <!-- 🔽 Přehrávač na úplném dně -->
             <div class="yt-wrapper">
                 <div id="yt-player"></div>
             </div>
@@ -476,7 +480,6 @@
             return;
         }
 
-        // Reset, pokud už byly všechny přehrány
         if (playedIds.length >= allSongIds.length) {
             playedIds = [];
         }
@@ -492,7 +495,6 @@
         currentSongId = id;
         currentSongData = songsDB[id];
 
-        // Skrýt odpověď
         document.getElementById('answer-box').classList.remove('visible');
         document.getElementById('btn-reveal').style.display = 'flex';
 
@@ -536,11 +538,30 @@
         return { videoId, startSeconds, endSeconds };
     }
 
+    // ⏹️ Zastaví přehrávání a resetuje ukázku na začátek.
+    //    Používá se i v goHome / exitGame.
     function stopPlayback() {
         if (isYtReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
             ytPlayer.pauseVideo();
+
+            // Zjistit startovní čas aktuální písničky (pro reset)
+            let startSeconds = 0;
+            if (currentSongData) {
+                const ytUrl = currentSongData.youtube || currentSongData.url || '';
+                const ytParams = extractYouTubeParams(ytUrl);
+                if (typeof currentSongData.start === 'number') {
+                    startSeconds = currentSongData.start;
+                } else if (ytParams.startSeconds !== null) {
+                    startSeconds = ytParams.startSeconds;
+                }
+            }
+
+            try {
+                ytPlayer.seekTo(startSeconds, true);
+            } catch (e) {}
         }
         setPlayingState(false);
+        document.getElementById('player-status').textContent = 'Zastaveno';
     }
 
     function togglePlay() {
