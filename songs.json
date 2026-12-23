@@ -1,23 +1,23 @@
 {
   "znacka-1": {
-    "title": "NÁZEV SERIÁLU / FILMU",
-    "song": "Název skladby (nepovinné)",
-    "artist": "Zpěvák",
-    "year": 1990,
+    "title": "Kačeří příběhy",
+    "song": "znělka",
+    "artist": "Balář Ota, Čok Vilém, Střihavka Kamil",
+    "year": 1991,
     "forKids": true,
     "type": "series",
-    "youtube": "Sd14pQYt0Ss",
+    "youtube": "https://music.youtube.com/watch?v=Sd14pQYt0Ss&si=xMBCHvNzb0SVwpP_&drli=1",
     "start": 0,
     "end": 117
   },
   "znacka-2": {
-    "title": "NÁZEV SERIÁLU / FILMU",
-    "song": "Název skladby (nepovinné)",
-    "artist": "Zpěvák",
-    "year": 1995,
+    "title": "Rychlá rota",
+    "song": "znělka",
+    "artist": "Balář Ota, Čok Vilém, Střihavka Kamil",
+    "year": 1991,
     "forKids": true,
-    "type": "film",
-    "youtube": "JYDxuDnghZM",
+    "type": "series",
+    "youtube": "https://music.youtube.com/watch?v=JYDxuDnghZM&si=VhuKwIkScLtILtY9&drli=1",
     "start": 117,
     "end": 177
   }
