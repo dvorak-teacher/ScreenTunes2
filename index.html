@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>ScreenTunes</title>
+    <title>ZNĚLKY</title>
     <style>
         :root {
             --bg: #0f172a;
@@ -74,6 +74,11 @@
             padding: 8px 0;
         }
 
+        /* Herní obrazovka – obsah zarovnán nahoru, přehrávač dole */
+        .screen-main.player-main {
+            justify-content: flex-start;
+        }
+
         h1 {
             font-size: clamp(2.6rem, 11vw, 3.4rem);
             font-weight: 800;
@@ -141,17 +146,19 @@
             letter-spacing: 1px;
         }
 
-        /* ✅ Viditelný YouTube přehrávač (min. 200×200 px) */
+        /* ✅ Viditelný YouTube přehrávač (min. 200×200 px) – přesunut dolů */
         .yt-wrapper {
             width: 100%;
             max-width: 420px;
             height: 236px;
-            margin: 4px auto 10px;
+            margin: 16px auto 0;   /* odsazení od tlačítek */
+            margin-top: auto;       /* 🔽 přitlačí přehrávač na dno */
             border-radius: 12px;
             overflow: hidden;
             background: #000;
             box-shadow: 0 4px 12px rgba(0,0,0,0.3);
             flex-shrink: 0;
+            position: relative;
         }
 
         @media (max-width: 480px) {
@@ -164,22 +171,18 @@
             height: 100% !important;
         }
 
-        /* 🔒 BLUR – obsah přehrávače je nečitelný (název, thumbnail, overlay).
+        /* 🔒 Silný blur + ztmavení – obsah přehrávače je prakticky nečitelný.
            Zvuk hraje normálně. Přehrávač zůstává viditelný (v souladu s podmínkami YouTube). */
         .yt-wrapper iframe {
-            filter: blur(15px) !important;
+            filter: blur(30px) brightness(0.35) !important;
             pointer-events: none;
         }
 
-        /* Bonus: jemné ztmavení přes blur, aby byl obraz ještě méně čitelný */
-        .yt-wrapper {
-            position: relative;
-        }
         .yt-wrapper::after {
             content: "";
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, 0.35);
+            background: rgba(0, 0, 0, 0.85);  /* 85% ztmavení – ne úplně černá */
             pointer-events: none;
             border-radius: 12px;
         }
@@ -283,7 +286,7 @@
     <!-- 1. ÚVODNÍ OBRAZOVKA -->
     <div id="screen-start" class="screen active">
         <div class="screen-main">
-            <h1>ScreenTunes</h1>
+            <h1>ZNĚLKY</h1>
             <div class="game-tagline">Melodie z obrazovky</div>
             <p class="subtitle">Jaký údaj se bude po celou hru hádat?</p>
             <div class="btn-group">
@@ -304,15 +307,9 @@
 
     <!-- 2. PŘEHRÁVAČ A HÁDÁNÍ -->
     <div id="screen-player" class="screen">
-        <div class="screen-main">
+        <div class="screen-main player-main">
             <div class="mode-badge" id="player-mode-label">Hádáme: ...</div>
             <div class="progress-counter" id="progress-counter">0 / 0</div>
-
-            <div class="yt-wrapper">
-                <div id="yt-player"></div>
-            </div>
-
-            <p id="player-status" class="subtitle" style="margin-bottom: 10px; font-size: 0.95rem;">Připraveno</p>
 
             <div id="answer-box" class="answer-box">
                 <div id="ans-year" class="ans-item"></div>
@@ -325,6 +322,13 @@
                 <button id="btn-play-pause" onclick="togglePlay()">▶️ Spustit písničku</button>
                 <button id="btn-reveal" class="accent" onclick="revealAnswer()">👁️ Odhalit odpověď</button>
                 <button class="success" onclick="nextSong()">➡️ Další písnička</button>
+            </div>
+
+            <p id="player-status" class="subtitle" style="margin: 16px 0 6px; font-size: 0.9rem;">Připraveno</p>
+
+            <!-- 🔽 Přehrávač je na úplném dně (margin-top: auto ho přitlačí dolů) -->
+            <div class="yt-wrapper">
+                <div id="yt-player"></div>
             </div>
         </div>
 
