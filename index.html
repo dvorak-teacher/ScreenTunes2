@@ -72,7 +72,6 @@
     button.success { background: var(--success); }
     button.danger { background: var(--danger); }
     button.full { width: 100%; padding: 14px; font-size: 1.1rem; }
-
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; min-height: 8px; }
     .chip {
       background: var(--bg);
@@ -85,7 +84,6 @@
       font-size: 0.95rem;
     }
     .chip span { cursor: pointer; color: var(--danger); font-weight: bold; }
-
     .guess-options {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -111,7 +109,6 @@
       margin: 0;
     }
     .check-item.locked { opacity: 0.8; cursor: default; }
-
     .scoreboard { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .score-item {
       flex: 1 1 calc(50% - 8px);
@@ -170,7 +167,6 @@
       gap: 8px;
       margin-top: 12px;
     }
-
     .footer {
       display: flex;
       justify-content: space-between;
@@ -180,18 +176,12 @@
       color: var(--muted);
       font-size: 0.85rem;
     }
-    .logo-dl {
-      display: inline-flex;
-      align-items: center;
-      opacity: 0.85;
-    }
+    .logo-dl { display: inline-flex; align-items: center; opacity: 0.85; }
   </style>
 </head>
 <body>
   <div class="app">
     <h1>🎵 ScreenTunes2</h1>
-
-    <!-- Úvodní nastavení -->
     <div id="setupScreen" class="card">
       <label class="section-label" for="playerName">Hráči / Týmy</label>
       <div class="row">
@@ -199,42 +189,23 @@
         <button id="addPlayerBtn" type="button">Přidat</button>
       </div>
       <div id="playerChips" class="chips"></div>
-
       <label class="section-label" for="categorySelect">Filtrovat kategorii</label>
       <div class="row">
         <select id="categorySelect">
           <option value="ALL">Všechny kategorie</option>
         </select>
       </div>
-
       <label class="section-label">Co se bude tipovat / odhalovat?</label>
       <div class="guess-options">
-        <label class="check-item locked">
-          <input type="checkbox" checked disabled />
-          <span>Název filmu (vždy)</span>
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="optOriginalTitle" />
-          <span>Originální název</span>
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="optSong" />
-          <span>Jméno písničky</span>
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="optArtist" />
-          <span>Interpret</span>
-        </label>
-        <label class="check-item">
-          <input type="checkbox" id="optCategory" />
-          <span>Kategorie</span>
-        </label>
+        <label class="check-item locked"><input type="checkbox" checked disabled /><span>Název filmu (vždy)</span></label>
+        <label class="check-item"><input type="checkbox" id="optOriginalTitle" /><span>Originální název</span></label>
+        <label class="check-item"><input type="checkbox" id="optSong" /><span>Jméno písničky</span></label>
+        <label class="check-item"><input type="checkbox" id="optArtist" /><span>Interpret</span></label>
+        <label class="check-item"><input type="checkbox" id="optCategory" /><span>Kategorie</span></label>
       </div>
-
       <button id="startBtn" class="full success" type="button">▶ Začít hru</button>
     </div>
 
-    <!-- Herní obrazovka -->
     <div id="gameScreen" class="hidden">
       <div class="card">
         <div class="status-bar">
@@ -242,11 +213,16 @@
           <span id="activeCategoryText"></span>
         </div>
         <div id="scoreboard" class="scoreboard"></div>
-        <div class="row" style="margin-bottom: 0;">
+        <div class="row" style="margin-bottom:0;">
           <button id="backBtn" class="secondary" style="flex:1" type="button">Nastavení</button>
           <button id="resetBtn" class="danger" style="flex:1" type="button">Nová hra</button>
         </div>
       </div>
-
       <div class="card">
-        <div id="round
+        <div id="roundIntro" style="text-align:center;">
+          <button id="nextSongBtn" class="full" type="button">🎲 Pustit náhodnou znělku</button>
+        </div>
+        <div id="playerArea" class="hidden">
+          <audio id="audioPlayer" controls preload="auto"></audio>
+          <p id="audioError" class="hidden" style="color:var(--danger); text-align:center; font-size:0.9rem;"></p>
+          <button id="revealBtn" class="
