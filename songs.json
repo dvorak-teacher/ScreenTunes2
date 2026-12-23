@@ -20,5 +20,16 @@
     "youtube": "https://music.youtube.com/watch?v=JYDxuDnghZM&si=VhuKwIkScLtILtY9&drli=1",
     "start": 0,
     "end": 60
+  },
+"znacka-3": {
+    "title": "Žena za pultem",
+    "song": "znělka",
+    "artist": "-",
+    "year": 1977,
+    "forKids": false,
+    "type": "series",
+    "youtube": "https://youtu.be/mZ5siO4jwO4?si=O11HOTrvaTV7so7p",
+    "start": 0,
+    "end": 73
   }
 }
