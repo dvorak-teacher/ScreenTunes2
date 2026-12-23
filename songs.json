@@ -1,11 +1,24 @@
 {
-  "film-1": {
-    "title": "Nemocnice na kraji města",
-    "year": 1978,
-    "song": "Znělka",
-    "artist": "Karel Svoboda",
-    "youtube": "https://youtu.be/rH-dCEc21nE",
+  "kaceri-pribehy": {
+    "title": "Kačeří příběhy",
+    "song": "znělka",
+    "artist": "Baláž Ota, Čok Vilém, Střihavka Kamil",
+    "year": 1991,
+    "forKids": true,
+    "type": "series",
+    "youtube": "https://music.youtube.com/watch?v=Sd14pQYt0Ss&si=pF62k1FCK7trTm50&drli=1",
     "start": 0,
-    "end": 300
-  }
+    "end": 117
+  },
+  "rychla-rota": {
+    "title": "Rychlá rota",
+    "song": "znělka",
+    "artist": "Baláž Ota, Čok Vilém, Střihavka Kamil",
+    "year": 1991,
+    "forKids": true,
+    "type": "series",
+    "youtube": "https://music.youtube.com/watch?v=JYDxuDnghZM&si=7L-ySQLys2scvGLX&drli=1",
+    "start": 117,
+    "end": 177
+  },
 }

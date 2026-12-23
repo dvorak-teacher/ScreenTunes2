@@ -25,16 +25,16 @@
             background-color: var(--bg);
             color: var(--text);
             width: 100%;
-            height: 100dvh;
-            overflow: hidden;
+            min-height: 100dvh;
         }
 
         body {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             padding: 0;
+            overflow-y: auto;
         }
 
         .container {
@@ -48,6 +48,7 @@
             display: flex;
             flex-direction: column;
             overflow-y: auto;
+            flex-shrink: 0;
         }
 
         @media (min-width: 520px) {
@@ -76,11 +77,6 @@
             padding: 8px 0;
         }
 
-        /* Herní obrazovka – obsah zarovnán nahoru, přehrávač dole */
-        .screen-main.player-main {
-            justify-content: flex-start;
-        }
-
         h1 {
             font-size: clamp(2.6rem, 11vw, 3.4rem);
             font-weight: 800;
@@ -95,12 +91,12 @@
             font-size: 0.9rem;
             color: #93c5fd;
             font-weight: 600;
-            margin-bottom: 28px;
+            margin-bottom: 20px;
             letter-spacing: 2.5px;
             text-transform: uppercase;
         }
 
-        p.subtitle { color: var(--muted); margin-bottom: 24px; font-size: 1.1rem; }
+        p.subtitle { color: var(--muted); margin-bottom: 14px; font-size: 1.1rem; }
 
         .btn-group { display: flex; flex-direction: column; gap: 14px; width: 100%; }
 
@@ -124,11 +120,81 @@
 
         button:active { transform: scale(0.98); }
         button:hover { background-color: var(--primary-hover); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button:disabled:hover { background-color: var(--primary); }
+        button:disabled:active { transform: none; }
         button.accent { background-color: var(--accent); color: #0f172a; }
         button.success { background-color: var(--success); color: #0f172a; }
         button.stop { background-color: var(--danger); color: white; }
         button.stop:hover { background-color: var(--danger-hover); }
 
+        /* === FILTR NA ÚVODNÍ OBRAZOVCE === */
+        .filter-section {
+            margin: 4px 0 14px;
+            padding: 14px 12px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        .filter-row { margin-bottom: 10px; }
+        .filter-row:last-of-type { margin-bottom: 0; }
+
+        .filter-label {
+            font-size: 0.72rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .filter-chips {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Specifické styly pro chip – přebíjí obecné `button` */
+        .filter-chips .chip {
+            background-color: rgba(255,255,255,0.05);
+            border: 1.5px solid rgba(148, 163, 184, 0.3);
+            color: var(--muted);
+            padding: 10px 14px;
+            border-radius: 99px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            min-height: auto;
+            width: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .filter-chips .chip:hover {
+            background-color: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .filter-chips .chip.active {
+            background-color: rgba(59, 130, 246, 0.25);
+            border-color: var(--primary);
+            color: #bfdbfe;
+        }
+
+        .start-count {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 10px;
+            font-weight: 500;
+            min-height: 1.2em;
+        }
+        .start-count.warn { color: #f87171; }
+
+        /* === OSTATNÍ === */
         .mode-badge {
             display: inline-block;
             align-self: center;
@@ -150,13 +216,24 @@
             letter-spacing: 1px;
         }
 
-        /* ✅ Viditelný YouTube přehrávač (min. 200×200 px) – přesunut dolů */
+        /* Přehrávač je MIMO hlavní kartu – pod ní */
+        .yt-bottom {
+            width: 100%;
+            max-width: 480px;
+            padding: 16px 18px 24px;
+            display: flex;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 520px) {
+            .yt-bottom { padding: 20px 0 0; }
+        }
+
         .yt-wrapper {
             width: 100%;
             max-width: 420px;
             height: 236px;
-            margin: 16px auto 0;
-            margin-top: auto;
             border-radius: 12px;
             overflow: hidden;
             background: #000;
@@ -175,7 +252,7 @@
             height: 100% !important;
         }
 
-        /* 🔒 Silný blur + ztmavení – obsah přehrávače je prakticky nečitelný. */
+        /* Silný blur + ztmavení – obsah přehrávače je prakticky nečitelný. */
         .yt-wrapper iframe {
             filter: blur(30px) brightness(0.35) !important;
             pointer-events: none;
@@ -291,6 +368,26 @@
         <div class="screen-main">
             <h1>ZNĚLKY</h1>
             <div class="game-tagline">Melodie z obrazovky</div>
+
+            <!-- 🔽 FILTR KATEGORIÍ -->
+            <div class="filter-section">
+                <div class="filter-row">
+                    <div class="filter-label">Věková kategorie</div>
+                    <div class="filter-chips">
+                        <button class="chip audience" data-aud="kids" onclick="setAudience('kids')">🧒 Pro děti</button>
+                        <button class="chip audience active" data-aud="all" onclick="setAudience('all')">👨‍👩‍👧 Pro všechny</button>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-label">Typ</div>
+                    <div class="filter-chips">
+                        <button class="chip type active" data-type="film" onclick="toggleType('film')">🎬 Film</button>
+                        <button class="chip type active" data-type="series" onclick="toggleType('series')">📺 Seriál</button>
+                    </div>
+                </div>
+                <div class="start-count" id="start-count">Načítám…</div>
+            </div>
+
             <p class="subtitle">Jaký údaj se bude po celou hru hádat?</p>
             <div class="btn-group">
                 <button onclick="selectMode('Rok vydání')">📅 Rok vydání</button>
@@ -310,7 +407,7 @@
 
     <!-- 2. PŘEHRÁVAČ A HÁDÁNÍ -->
     <div id="screen-player" class="screen">
-        <div class="screen-main player-main">
+        <div class="screen-main">
             <div class="mode-badge" id="player-mode-label">Hádáme: ...</div>
             <div class="progress-counter" id="progress-counter">0 / 0</div>
 
@@ -329,11 +426,6 @@
             </div>
 
             <p id="player-status" class="subtitle" style="margin: 16px 0 6px; font-size: 0.9rem;">Připraveno</p>
-
-            <!-- 🔽 Přehrávač na úplném dně -->
-            <div class="yt-wrapper">
-                <div id="yt-player"></div>
-            </div>
         </div>
 
         <div class="card-footer">
@@ -345,6 +437,13 @@
                 <span class="letter-d">D</span><span class="letter-l">L</span>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Přehrávač je POD hlavní kartou – uživatel k němu scrolluje -->
+<div class="yt-bottom">
+    <div class="yt-wrapper">
+        <div id="yt-player"></div>
     </div>
 </div>
 
@@ -363,6 +462,10 @@
     let pendingVideo = null;
     let songsLoaded = false;
 
+    // 🔽 FILTR STAV
+    let audienceMode = 'all';                       // 'kids' | 'all'
+    let typeFilter = new Set(['film', 'series']);   // multi-select
+
     // 1. Načtení databáze
     const songsPromise = fetch('songs.json?v=' + Date.now())
         .then(res => {
@@ -373,10 +476,13 @@
             songsDB = data;
             allSongIds = Object.keys(data);
             songsLoaded = true;
+            updateStartCount();
         })
         .catch(err => {
             console.error('Chyba načítání songs.json:', err);
             songsLoaded = false;
+            document.getElementById('start-count').textContent = '⚠️ Nepodařilo se načíst songs.json';
+            document.getElementById('start-count').classList.add('warn');
         });
 
     // 2. YouTube IFrame API
@@ -421,6 +527,61 @@
         document.getElementById(id).classList.add('active');
     }
 
+    // === FILTR FUNKCE ===
+    function getFilteredIds() {
+        return allSongIds.filter(id => {
+            const s = songsDB[id];
+            // Věková kategorie
+            if (audienceMode === 'kids' && !s.forKids) return false;
+            // Typ
+            if (!s.type || !typeFilter.has(s.type)) return false;
+            return true;
+        });
+    }
+
+    function setAudience(aud) {
+        audienceMode = aud;
+        document.querySelectorAll('.chip.audience').forEach(c => {
+            c.classList.toggle('active', c.dataset.aud === aud);
+        });
+        updateStartCount();
+    }
+
+    function toggleType(t) {
+        if (typeFilter.has(t)) {
+            if (typeFilter.size === 1) return; // aspoň jeden typ musí zůstat
+            typeFilter.delete(t);
+        } else {
+            typeFilter.add(t);
+        }
+        document.querySelectorAll('.chip.type').forEach(c => {
+            c.classList.toggle('active', typeFilter.has(c.dataset.type));
+        });
+        updateStartCount();
+    }
+
+    function updateStartCount() {
+        const el = document.getElementById('start-count');
+        if (!songsLoaded) {
+            el.textContent = 'Načítám…';
+            el.classList.remove('warn');
+            return;
+        }
+        const count = getFilteredIds().length;
+        if (count > 0) {
+            el.textContent = `🎵 K dispozici: ${count} ${count === 1 ? 'znělka' : count < 5 ? 'znělky' : 'znělek'}`;
+            el.classList.remove('warn');
+        } else {
+            el.textContent = '⚠️ Žádné znělky neodpovídají filtru';
+            el.classList.add('warn');
+        }
+        // Disable mode buttons when 0 songs
+        document.querySelectorAll('#screen-start .btn-group button').forEach(b => {
+            b.disabled = count === 0;
+        });
+    }
+
+    // === HERNÍ LOGIKA ===
     function getModeIcon(mode) {
         if (mode.includes('Rok')) return '📅';
         if (mode.includes('Název')) return '🎬';
@@ -433,6 +594,7 @@
         const label = getModeIcon(mode) + ' Hádáme: ' + mode;
         document.getElementById('player-mode-label').textContent = label;
         showScreen('screen-player');
+        playedIds = []; // reset při každém startu
         updateProgress();
         songsPromise.then(() => {
             if (allSongIds.length === 0) {
@@ -464,8 +626,8 @@
         }, 200);
     }
 
-    function updateProgress() {
-        const total = allSongIds.length;
+    function updateProgress(totalCount) {
+        const total = (typeof totalCount === 'number') ? totalCount : getFilteredIds().length;
         const played = playedIds.length;
         document.getElementById('progress-counter').textContent = `${played} / ${total}`;
     }
@@ -475,19 +637,20 @@
             document.getElementById('player-status').textContent = 'Načítám databázi...';
             return;
         }
-        if (allSongIds.length === 0) {
-            document.getElementById('player-status').textContent = 'Žádné písničky v songs.json.';
+        const filtered = getFilteredIds();
+        if (filtered.length === 0) {
+            document.getElementById('player-status').textContent = 'Žádné znělky neodpovídají filtru.';
             return;
         }
 
-        if (playedIds.length >= allSongIds.length) {
+        if (playedIds.length >= filtered.length) {
             playedIds = [];
         }
 
-        const remaining = allSongIds.filter(id => !playedIds.includes(id));
+        const remaining = filtered.filter(id => !playedIds.includes(id));
         const id = remaining[Math.floor(Math.random() * remaining.length)];
         playedIds.push(id);
-        updateProgress();
+        updateProgress(filtered.length);
         loadSong(id);
     }
 
@@ -538,13 +701,10 @@
         return { videoId, startSeconds, endSeconds };
     }
 
-    // ⏹️ Zastaví přehrávání a resetuje ukázku na začátek.
-    //    Používá se i v goHome / exitGame.
     function stopPlayback() {
         if (isYtReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
             ytPlayer.pauseVideo();
 
-            // Zjistit startovní čas aktuální písničky (pro reset)
             let startSeconds = 0;
             if (currentSongData) {
                 const ytUrl = currentSongData.youtube || currentSongData.url || '';
