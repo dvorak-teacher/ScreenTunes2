@@ -202,6 +202,7 @@
         <label class="check-item"><input type="checkbox" id="optSong" /><span>Jméno písničky</span></label>
         <label class="check-item"><input type="checkbox" id="optArtist" /><span>Interpret</span></label>
         <label class="check-item"><input type="checkbox" id="optCategory" /><span>Kategorie</span></label>
+        <label class="check-item"><input type="checkbox" id="optYear" /><span>Rok premiéry</span></label>
       </div>
       <button id="startBtn" class="full success" type="button">▶ Začít hru</button>
     </div>
@@ -225,4 +226,21 @@
         <div id="playerArea" class="hidden">
           <audio id="audioPlayer" controls preload="auto"></audio>
           <p id="audioError" class="hidden" style="color:var(--danger); text-align:center; font-size:0.9rem;"></p>
-          <button id="revealBtn" class="
+          <button id="revealBtn" class="full secondary" type="button">👀 Odhalit odpověď</button>
+          <div id="answerArea" class="hidden">
+            <div class="answer-box">
+              <div id="answerTitle" class="answer-title"></div>
+              <div id="answerDetails" class="answer-details hidden"></div>
+            </div>
+            <label class="section-label" style="text-align:center; margin-top:0;">Kdo uhodl jako první?</label>
+            <div id="awardGrid" class="award-grid"></div>
+            <button id="nobodyBtn" class="full secondary" style="margin-top:10px;" type="button">Nikdo neuhodl</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="version">v. 00.04</div>
+      <div class="logo-dl" title="DL">
+        <svg width="42" height="36" viewBox="0 0 42 36" xmlns="http://www.w3.org/2000/svg" aria
