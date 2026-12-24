@@ -14,11 +14,9 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         html, body { background-color: var(--bg); color: var(--text); width: 100%; min-height: 100dvh; }
         body { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0; overflow-y: auto; }
-        .container {
-            background-color: var(--card); border-radius: 0; padding: 24px 18px 14px;
+        .container { background-color: var(--card); border-radius: 0; padding: 24px 18px 14px;
             width: 100%; height: 100dvh; max-width: 100%; text-align: center;
-            display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0;
-        }
+            display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; }
         @media (min-width: 520px) {
             body { padding: 20px; }
             .container { max-width: 480px; height: auto; min-height: 680px; max-height: 92dvh;
@@ -182,6 +180,8 @@
                     <div class="filter-label">Věková kategorie</div>
                     <div class="filter-chips">
                         <button class="chip audience" data-aud="kids" onclick="setAudience('kids')">🧒 Pro děti</button>
+                        <button class="chip audience" data-aud="nostalgic" onclick="setAudience('nostalgic')">📽️ Pro pamětníky</button>
+                        <button class="chip audience" data-aud="adult" onclick="setAudience('adult')">🎬 Pro dospělé</button>
                         <button class="chip audience active" data-aud="all" onclick="setAudience('all')">👨‍👩‍👧 Pro všechny</button>
                     </div>
                 </div>
@@ -248,7 +248,7 @@
 
             <div class="btn-group">
                 <button id="btn-play-pause" onclick="togglePlay()">▶️ Spustit písničku</button>
-                <button id="btn-stop" class="stop" onclick="stopPlayback()">⏹️ Zastavit přehrávání</button>
+                <button id="btn-stop" class="stop" onclick="stopPlayback()">⏮️ Na začátek</button>
                 <button id="btn-reveal" class="accent" onclick="revealAnswer()">👁️ Odhalit odpověď</button>
                 <button id="btn-undo" class="secondary" onclick="undoScore()" style="display:none;">↩️ Vrátit bod</button>
                 <button id="btn-next" class="success" onclick="nextRound()">➡️ Další písnička</button>
@@ -303,34 +303,30 @@
     let pendingVideo = null;
     let songsLoaded = false;
 
-    // Filtr
-    let audienceMode = 'all';            // 'kids' | 'all'
-    let typeFilter = new Set(['series']); // volně přepínatelné
+    let audienceMode = 'all';            // 'kids' | 'nostalgic' | 'adult' | 'all'
+    let typeFilter = new Set(['series']);
 
-    // Týmy a kola
-    let teams = [];          // [{id, name, score}]
+    let teams = [];
     let nextTeamId = 1;
     let roundsTotal = 10;
     let roundIndex = 0;
     let roundResolved = false;
-    let lastResolution = null; // {teamId: number|null}
+    let lastResolution = null;
 
-    // ============ POMOCNÉ ============
-    function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, c => ({
-            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-        }[c]));
-    }
-
-    // ============ NAČTENÍ DAT ============
+    // ============ NAČTENÍ DAT (pole i objekt) ============
     const songsPromise = fetch('songs.json?v=' + Date.now())
         .then(res => {
             if (!res.ok) throw new Error('HTTP ' + res.status);
             return res.json();
         })
         .then(data => {
-            songsDB = data;
-            allSongIds = Object.keys(data);
+            songsDB = {};
+            if (Array.isArray(data)) {
+                data.forEach((item, i) => { songsDB[i] = item; });
+            } else {
+                songsDB = data;
+            }
+            allSongIds = Object.keys(songsDB);
             songsLoaded = true;
             updateStartCount();
         })
@@ -375,8 +371,11 @@
     function getFilteredIds() {
         return allSongIds.filter(id => {
             const s = songsDB[id];
-            if (audienceMode === 'kids' && !s.forKids) return false;
             if (!s.type || !typeFilter.has(s.type)) return false;
+            const cat = Array.isArray(s.category) ? s.category : [];
+            if (audienceMode === 'kids' && !cat.includes('kids')) return false;
+            if (audienceMode === 'nostalgic' && !cat.includes('old')) return false;
+            if (audienceMode === 'adult' && !cat.includes('adult')) return false;
             return true;
         });
     }
@@ -389,7 +388,6 @@
     }
 
     function toggleType(t) {
-        // Volné přepínání – lze nechat jen jeden typ i žádný (s varováním)
         if (typeFilter.has(t)) typeFilter.delete(t);
         else typeFilter.add(t);
         document.querySelectorAll('.chip.type').forEach(c =>
@@ -411,7 +409,7 @@
             el.textContent = `🎵 K dispozici: ${count} ${count === 1 ? 'znělka' : (count < 5 ? 'znělky' : 'znělek')}`;
             el.classList.remove('warn');
         } else {
-            el.textContent = '⚠️ Žádné znělky neodpovídají filtru – zapni typ Film/Sériál';
+            el.textContent = '⚠️ Žádné znělky neodpovídají filtru';
             el.classList.add('warn');
         }
         document.querySelectorAll('.mode-btn').forEach(b => b.disabled = count === 0);
@@ -441,10 +439,7 @@
         const input = document.getElementById('team-input');
         const name = input.value.trim();
         if (!name) return;
-        if (teams.some(t => t.name.toLowerCase() === name.toLowerCase())) {
-            input.value = '';
-            return;
-        }
+        if (teams.some(t => t.name.toLowerCase() === name.toLowerCase())) { input.value = ''; return; }
         teams.push({ id: nextTeamId++, name: name, score: 0 });
         input.value = '';
         renderTeams();
@@ -460,13 +455,11 @@
         currentMode = mode;
         const label = getModeIcon(mode) + ' Hádáme: ' + mode;
         document.getElementById('player-mode-label').textContent = label;
-
         roundIndex = 0;
         playedIds = [];
         lastResolution = null;
         teams.forEach(t => t.score = 0);
         stopPlayback();
-
         showScreen('screen-player');
         songsPromise.then(() => {
             if (allSongIds.length === 0) {
@@ -480,10 +473,9 @@
     function startRound() {
         roundIndex++;
         if (roundIndex > roundsTotal) { endGame(); return; }
-        roundResolved = (teams.length === 0); // bez týmů není co bodovat
+        roundResolved = (teams.length === 0);
         lastResolution = null;
         document.getElementById('btn-undo').style.display = 'none';
-        document.getElementById('btn-next').disabled = !roundResolved;
         document.getElementById('answer-box').classList.remove('visible');
         document.getElementById('btn-reveal').style.display = 'flex';
         updateProgress();
@@ -505,8 +497,7 @@
     }
 
     function updateProgress() {
-        document.getElementById('progress-counter').textContent =
-            `Kolo ${roundIndex} / ${roundsTotal}`;
+        document.getElementById('progress-counter').textContent = `Kolo ${roundIndex} / ${roundsTotal}`;
     }
 
     function getModeIcon(mode) {
@@ -539,7 +530,6 @@
     function renderScoreButtons() {
         const wrap = document.getElementById('score-buttons');
         wrap.innerHTML = '';
-
         if (teams.length === 0) {
             const p = document.createElement('div');
             p.className = 'score-empty';
@@ -547,7 +537,6 @@
             wrap.appendChild(p);
             return;
         }
-
         teams.forEach(t => {
             const b = document.createElement('button');
             b.className = 'score-team-btn';
@@ -564,7 +553,6 @@
             b.onclick = () => awardPoint(t.id);
             wrap.appendChild(b);
         });
-
         const nb = document.createElement('button');
         nb.className = 'score-nobody-btn';
         nb.textContent = '🤷 Nikdo nevěděl';
@@ -594,7 +582,6 @@
 
     function afterResolution() {
         renderScoreButtons();
-        document.getElementById('btn-next').disabled = false;
         document.getElementById('btn-undo').style.display = 'flex';
     }
 
@@ -607,7 +594,6 @@
         roundResolved = false;
         lastResolution = null;
         document.getElementById('btn-undo').style.display = 'none';
-        document.getElementById('btn-next').disabled = true;
         renderScoreButtons();
     }
 
@@ -620,17 +606,14 @@
     function loadSong(id) {
         currentSongId = id;
         currentSongData = songsDB[id];
-
         if (!currentSongData) {
             document.getElementById('player-status').textContent = 'Písnička nenalezena.';
             return;
         }
-
         const ytUrl = currentSongData.youtube || currentSongData.url || '';
         const ytParams = extractYouTubeParams(ytUrl);
         const startSeconds = (typeof currentSongData.start === 'number') ? currentSongData.start : ytParams.startSeconds;
         const endSeconds = (typeof currentSongData.end === 'number') ? currentSongData.end : ytParams.endSeconds;
-
         if (ytParams.videoId) {
             const loadConfig = { videoId: ytParams.videoId };
             if (startSeconds !== null) loadConfig.startSeconds = startSeconds;
@@ -692,7 +675,7 @@
         }
     }
 
-    // ============ ODhalení odpovědi ============
+    // ============ ODHALENÍ ODPOVĚDI ============
     function revealAnswer() {
         if (!currentSongData) return;
         const box = document.getElementById('answer-box');
@@ -701,13 +684,12 @@
         const elSong = document.getElementById('ans-song');
         const elArtist = document.getElementById('ans-artist');
 
-        elYear.textContent = currentSongData.year || '';
-        elTitle.textContent = currentSongData.title || '';
+        elYear.textContent = currentSongData.year || '-';
+        elTitle.textContent = currentSongData.title || '-';
         elSong.textContent = currentSongData.song ? `„${currentSongData.song}“` : '';
-        elArtist.textContent = currentSongData.artist || '';
+        elArtist.textContent = (currentSongData.artist && currentSongData.artist.trim()) ? currentSongData.artist : '-';
 
         [elYear, elTitle, elSong, elArtist].forEach(el => el.classList.remove('highlight'));
-
         if (currentMode.includes('Rok')) { elYear.classList.add('highlight'); box.prepend(elYear); }
         else if (currentMode.includes('Název')) { elTitle.classList.add('highlight'); box.prepend(elTitle); }
         else if (currentMode.includes('Interpret')) { elArtist.classList.add('highlight'); box.prepend(elArtist); }
@@ -720,7 +702,6 @@
     function endGame() {
         stopPlayback();
         showScreen('screen-end');
-
         const sorted = [...teams].sort((a, b) => b.score - a.score);
         const podium = document.getElementById('podium');
         const ranking = document.getElementById('ranking-list');
@@ -731,12 +712,11 @@
             ranking.innerHTML = '<div class="ranking-item"><span class="name">Hrálo se bez týmů 🙂</span></div>';
             return;
         }
-
         const top = sorted.slice(0, 3);
         const visual = [];
         if (top[1]) visual.push({ t: top[1], cls: 'second', medal: '🥈' });
-        if (top[0]) visual.push({ t: top[0], cls: 'first',  medal: '🥇' });
-        if (top[2]) visual.push({ t: top[2], cls: 'third',  medal: '🥉' });
+        if (top[0]) visual.push({ t: top[0], cls: 'first', medal: '🥇' });
+        if (top[2]) visual.push({ t: top[2], cls: 'third', medal: '🥉' });
 
         visual.forEach(v => {
             const d = document.createElement('div');
